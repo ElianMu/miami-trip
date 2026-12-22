@@ -766,13 +766,15 @@ const now=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}),h
 if(innerWidth<=860)for(const d of $$('.wear'))d.open=false;
 show(S[h]?h:now.startsWith('2026-12-')&&S[now.slice(8)]?now.slice(8):25);
 /* live forecast: US National Weather Service */
-(async()=>{try{const r=await fetch('https://api.weather.gov/gridpoints/MFL/112,52/forecast');if(!r.ok)return;const j=(await r.json()).properties,C=f=>Math.round((f-32)*5/9);
+(async()=>{try{const U='https://api.weather.gov/gridpoints/MFL/112,52/forecast',[r,rh]=await Promise.all([fetch(U),fetch(U+'/hourly')]);if(!r.ok||!rh.ok)return;const j=(await r.json()).properties,H=(await rh.json()).properties.periods,
+ OUT={25:[15,22],26:[10,19],27:[7,21],28:[8,20],29:[9,17]},C=f=>Math.round((f-32)*5/9);
  const W={N:'北',S:'南',E:'东',W:'西'},dir=s=>s.length===3?W[s[0]]+'偏'+W[s[1]]+W[s[2]]:s.length===2?W[s[1]]+W[s[0]]:W[s]||'';
- const sky=s=>{s=s.split(' then ')[0];const a=[];if(/Mostly Sunny|Partly Sunny|Partly Cloudy/.test(s))a.push('多云间晴');else if(/Sunny|Clear/.test(s))a.push('晴');else if(/Cloudy/.test(s))a.push('多云');if(/Thunder|T-storm/.test(s))a.push('可能有雷雨');else if(/Shower|Rain/.test(s))a.push(/Slight/.test(s)?'小概率阵雨':'可能有阵雨');return a.join('，')};
+ const sky=s=>{s=s.split(' then ')[0];const a=[];if(/^(Slight )?Chance|Showers|Rain/.test(s)&&!/Cloudy|Sunny|Clear/.test(s))a.push('多云');if(/Mostly Sunny|Partly Sunny|Partly Cloudy/.test(s))a.push('多云间晴');else if(/Sunny|Clear/.test(s))a.push('晴');else if(/Cloudy/.test(s))a.push('多云');if(/Thunder|T-storm/.test(s))a.push('可能有雷雨');else if(/Shower|Rain/.test(s))a.push(/Slight/.test(s)?'小概率阵雨':'可能有阵雨');return a.join('，')};
  const up=new Date(j.updateTime).toLocaleString('zh-CN',{timeZone:'America/New_York',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
  for(const x of $$('.wx')){const p=j.periods.filter(q=>q.startTime.startsWith(x.dataset.day)),d=p.find(q=>q.isDaytime),t=p.find(q=>!q.isDaytime);if(!d)continue;
-  const lo=t?C(t.temperature):+$('.tp',x).textContent.split('/')[1].replace(/\D/g,''),pop=d.probabilityOfPrecipitation?.value??0;
-  $('.tp',x).textContent=C(d.temperature)+'° / '+lo+'°';const s=sky(d.shortForecast);if(s)$('.sk',x).textContent=s;$('.pp',x).textContent=pop+'%';$('.wd',x).textContent=dir(d.windDirection)+'风 '+d.windSpeed.replace(' to ','–');$('.src',x).textContent='国家气象局实时预报，'+up+' 更新';
-  if(pop>=50){const a=$('.rain',x.closest('.day'));a.open=true;a.classList.add('alert');$('summary',a).textContent='降雨概率 '+pop+'%，建议用雨天方案'}}
+  const lo=t?C(t.temperature):+$('.tp',x).textContent.split('/')[1].replace(/\D/g,''),n=x.dataset.day.slice(8),[h0,h1]=OUT[n],hs=H.filter(q=>q.startTime.startsWith(x.dataset.day)&&+q.startTime.slice(11,13)>=h0&&+q.startTime.slice(11,13)<h1);if(!hs.length)continue;
+  const pop=Math.max(...hs.map(q=>q.probabilityOfPrecipitation?.value??0)),ct={};hs.forEach(q=>ct[q.shortForecast]=(ct[q.shortForecast]||0)+1);const main=Object.entries(ct).sort((a,b)=>b[1]-a[1])[0][0],mid=hs[hs.length>>1];
+  $('.tp',x).textContent=C(d.temperature)+'° / '+lo+'°';const s=sky(main);if(s)$('.sk',x).textContent=s;$('.pp',x).textContent='最高 '+pop+'%（'+h0+'–'+h1+' 点）';$('.wd',x).textContent=dir(mid.windDirection)+'风 '+mid.windSpeed.replace(' to ','–');$('.src',x).textContent='国家气象局实时预报，'+up+' 更新';
+  if(pop>=50){const a=$('.rain',x.closest('.day'));a.open=true;a.classList.add('alert');$('summary',a).textContent='出门时段降雨概率 '+pop+'%，建议用雨天方案'}}
 }catch{}})();
 </script></body></html>
